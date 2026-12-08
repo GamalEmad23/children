@@ -34,13 +34,34 @@
       return `<a class="story-card" href="story.html?id=${story.id}">
         <span class="story-cover"><img src="${story.scenes[0].img}" alt="غلاف حكاية ${story.title}" loading="lazy"></span>
         <span class="story-body">
-          <span class="story-meta">${num(total)} مشاهد · بصوت راوي</span>
+          <span class="story-meta">${story.video ? 'فيديو الحكاية كاملة · بصوت راوي' : num(total) + ' مشاهد · بصوت راوي'}</span>
           <strong class="story-title">${story.title}</strong>
           <span class="story-tagline">${story.tagline}</span>
           <span class="story-foot">${state}<span class="story-cta">ابدأ الحكاية ←</span></span>
         </span>
       </a>`;
     }).join('');
+  }
+
+  let forceStills = false;
+
+  // وضع الفيديو: الحكاية كلها بملف واحد، ولو الملف مش حمل بنرجع للمشاهد المصوّرة
+  function buildVideo(story, stage, onFail) {
+    const poster = story.scenes[0] ? story.scenes[0].img : '';
+    stage.innerHTML = `
+      <div class="story-video-wrap">
+        <video class="story-video" controls playsinline preload="metadata" poster="${poster}" src="${story.video}">
+          <img class="scene-art" src="${poster}" alt="غلاف حكاية ${story.title}">
+        </video>
+        <p class="story-video-note">الحكاية كاملة بصوت الراوي. شغّل الفيديو واسمعها من الأول للآخر.</p>
+      </div>`;
+    const video = $('.story-video', stage);
+    if (!video) { onFail(); return; }
+    video.addEventListener('error', onFail, { once: true });
+    const note = $('.story-video-note', stage);
+    if (note) note.hidden = false;
+    const count = $('#storyCount');
+    if (count) count.textContent = 'حكاية كاملة';
   }
 
   function initReader() {
@@ -54,6 +75,12 @@
     document.title = `${story.title} — حروفي للأطفال`;
     const count = $('#storyCount');
     const autoBox = $('#autoPlay');
+    if (story.video && !forceStills) {
+      const auto = autoBox ? autoBox.closest('.story-auto') : null;
+      if (auto) auto.hidden = true;
+      buildVideo(story, stage, () => { forceStills = true; if (auto) auto.hidden = false; initReader(); });
+      return;
+    }
     let index = 0;
     let audio = null;
     let playing = false;
