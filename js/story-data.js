@@ -5,6 +5,7 @@ window.STORIES = [
     title: 'سوسو والنجمة الصغيرة',
     tagline: 'قطة صغيرة بتلاقي نجمة ضايعة، وبتساعدها ترجع بيتها.',
     lesson: 'الطيبة والمساعدة',
+    video: 'video/soso.mp4',
     scenes: [
       {
         img: 'assets/stories/soso-1.jpg',
