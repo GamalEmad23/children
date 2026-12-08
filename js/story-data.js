@@ -99,4 +99,170 @@ window.STORIES = [
       }
     ]
   }
+,
+  {
+    id: 'batboot',
+    title: 'بطبوط والمركب الورق',
+    tagline: 'بطة صغيرة عملت مركب ورق، والمركب خدتها لحكاية أحلى.',
+    lesson: 'الكرم',
+    scenes: [
+      {
+        img: 'assets/stories/batboot-1.jpg',
+        audio: 'audio/stories/batboot-1.mp3',
+        text: 'بطبوط البطة الصغيرة كان قاعد على حافة النيل، بيبص على الورق اللي بيلف في المية، ونفسه يبقى عنده مركب زيها.'
+      },
+      {
+        img: 'assets/stories/batboot-2.jpg',
+        audio: 'audio/stories/batboot-2.mp3',
+        text: 'عمل بطبوط مركب ورق بإيده وحطها في المية، والمركب سبحت بعيد، وبطبوط جري وراها على الشط وهو بيقول: استني يا مركبي!'
+      },
+      {
+        img: 'assets/stories/batboot-3.jpg',
+        audio: 'audio/stories/batboot-3.mp3',
+        text: 'المركب وقفت جنب حجر، وبطبوط لقى عليها دودة صغيرة مرعوبة من المية وبتترعش.'
+      },
+      {
+        img: 'assets/stories/batboot-4.jpg',
+        audio: 'audio/stories/batboot-4.mp3',
+        text: 'شال بطبوط الدودة على ضهره وطلعها على العشب، والدودة قالت له: أنا كنت تايهة، والمركب دي خدتني للبر.'
+      },
+      {
+        img: 'assets/stories/batboot-5.jpg',
+        audio: 'audio/stories/batboot-5.mp3',
+        text: 'رجع بطبوط بيته والمركب واقفة في الشباك، وقعد يبص على النيل ويضحك، والمركب بقت أحلى حاجة عنده.'
+      }
+    ]
+  },
+  {
+    id: 'felfel',
+    title: 'فلفل والقمر اللي في المية',
+    tagline: 'فار صغير افتكر إن القمر وقع في الطشت، وحاول ينقذه.',
+    lesson: 'الفضول',
+    scenes: [
+      {
+        img: 'assets/stories/felfel-1.jpg',
+        audio: 'audio/stories/felfel-1.mp3',
+        text: 'فلفل الفار الصغير كان بيلعب في الحوش، وبصّ في طشت المية اللي تحت الشباك، ولقى القمر جواه.'
+      },
+      {
+        img: 'assets/stories/felfel-2.jpg',
+        audio: 'audio/stories/felfel-2.mp3',
+        text: 'خاف فلفل وقال: القمر وقع في الطشت! لازم أطلّعه قبل ما يغرق.'
+      },
+      {
+        img: 'assets/stories/felfel-3.jpg',
+        audio: 'audio/stories/felfel-3.mp3',
+        text: 'جاب فلفل طبق وحبل وقفش، وحاول يطلّع القمر، وكل ما يقرّب، المية تتلخبط والقمر يرجع تاني.'
+      },
+      {
+        img: 'assets/stories/felfel-4.jpg',
+        audio: 'audio/stories/felfel-4.mp3',
+        text: 'تعب فلفل وقعد يبصّ، وبصّ فوق، لقى القمر مكانه في السما بين النجوم، وبيهزّ له كأنه بيضحك.'
+      },
+      {
+        img: 'assets/stories/felfel-5.jpg',
+        audio: 'audio/stories/felfel-5.mp3',
+        text: 'ضحك فلفل على نفسه، وقعد جنب الطشت يبص على القمرين، وقال: واحد في السما، وواحد ليّا أنا.'
+      }
+    ]
+  },
+  {
+    id: 'zaatar',
+    title: 'زعتر والصدفة',
+    tagline: 'كابوريا صغيرة لقت صدفة بتتكلم، وطلعت بيت حد تاني.',
+    lesson: 'المشاركة',
+    scenes: [
+      {
+        img: 'assets/stories/zaatar-1.jpg',
+        audio: 'audio/stories/zaatar-1.mp3',
+        text: 'زعتر الكابوريا الصغيرة كان بيلعب على الرملة، ولقى صدفة بيضا بتعمل صوت زي البحر.'
+      },
+      {
+        img: 'assets/stories/zaatar-2.jpg',
+        audio: 'audio/stories/zaatar-2.mp3',
+        text: 'حط زعتر الصدفة جنبه وحب يخبيها، لكن سمع صوت خفيف جواها: أنا هنا... افتحولي.'
+      },
+      {
+        img: 'assets/stories/zaatar-3.jpg',
+        audio: 'audio/stories/zaatar-3.mp3',
+        text: 'فتح زعتر الصدفة، ولقى جواها كابوريا صغيرة زي القمر، بتدور على بيتها اللي ضاع منها.'
+      },
+      {
+        img: 'assets/stories/zaatar-4.jpg',
+        audio: 'audio/stories/zaatar-4.mp3',
+        text: 'بصّ زعتر على الصدفة، وبصّ على الكابوريا، وقال: خديها، دي بيتك إنتي، وأنا بيتي الرملة كلها.'
+      },
+      {
+        img: 'assets/stories/zaatar-5.jpg',
+        audio: 'audio/stories/zaatar-5.mp3',
+        text: 'مشت الكابوريا والصدفة على ضهرها، وزعتر قعد يبص على البحر، والبحر ردّ له الصوت: شكرًا يا زعتر.'
+      }
+    ]
+  },
+  {
+    id: 'semsem',
+    title: 'سمسم والفانوس',
+    tagline: 'فنك صغير لقى فانوس في الصحرا، والفانوس كان مستني حد.',
+    lesson: 'الطيبة',
+    scenes: [
+      {
+        img: 'assets/stories/semsem-1.jpg',
+        audio: 'audio/stories/semsem-1.mp3',
+        text: 'سمسم الفنك الصغير كان بيلعب في الصحرا، ولقى فانوس صغير منوّر لوحده على الرملة.'
+      },
+      {
+        img: 'assets/stories/semsem-2.jpg',
+        audio: 'audio/stories/semsem-2.mp3',
+        text: 'شال سمسم الفانوس، وسمع صوت بعيد بينادي: يا نور... يا نور... أنا تايه ومش شايف.'
+      },
+      {
+        img: 'assets/stories/semsem-3.jpg',
+        audio: 'audio/stories/semsem-3.mp3',
+        text: 'مشي سمسم ورا الصوت، والفانوس بينوّر له الطريق، لحد ما لقى ولد صغير قاعد على صخرة وخايف من الضلمة.'
+      },
+      {
+        img: 'assets/stories/semsem-4.jpg',
+        audio: 'audio/stories/semsem-4.mp3',
+        text: 'مشي سمسم جنب الولد والفانوس في إيده، لحد ما شافوا بيت الولد وخيمة كبيرة منوّرة ورا التل.'
+      },
+      {
+        img: 'assets/stories/semsem-5.jpg',
+        audio: 'audio/stories/semsem-5.mp3',
+        text: 'حضن الولد سمسم وقال: إنت فنك منوّر. وسمسم رجع للصحرا، والفانوس بيلفّ على ديله، والسما كلها نجوم.'
+      }
+    ]
+  },
+  {
+    id: 'zaghloul',
+    title: 'زغلول والعش',
+    tagline: 'حمامة صغيرة عايزة عش، ولقت واحد جاهز على البلكونة.',
+    lesson: 'البيت',
+    scenes: [
+      {
+        img: 'assets/stories/zaghloul-1.jpg',
+        audio: 'audio/stories/zaghloul-1.mp3',
+        text: 'زغلول الحمامة الصغيرة كان قاعد على بلكونة، بيبص على عش العصافير، ونفسه يبقى له عش لوحده.'
+      },
+      {
+        img: 'assets/stories/zaghloul-2.jpg',
+        audio: 'audio/stories/zaghloul-2.mp3',
+        text: 'جرّب زغلول يعمل عش فوق الشجرة، والريح طيّرته. جرّب فوق السور، والقط بصّ له وقال له: لأ.'
+      },
+      {
+        img: 'assets/stories/zaghloul-3.jpg',
+        audio: 'audio/stories/zaghloul-3.mp3',
+        text: 'لقى زغلول أصيص فيه ورد على البلكونة، وقعد يجمّع فيه قش وورق صغير من الشارع.'
+      },
+      {
+        img: 'assets/stories/zaghloul-4.jpg',
+        audio: 'audio/stories/zaghloul-4.mp3',
+        text: 'في الصبح، البنت اللي ساكنة في البيت فتحت الشباك، وشافت العش، وابتسمت، وحطّت له شوية قش جنبه.'
+      },
+      {
+        img: 'assets/stories/zaghloul-5.jpg',
+        audio: 'audio/stories/zaghloul-5.mp3',
+        text: 'قعد زغلول في عشه الجديد، والشمس بتنوّر الأصيص، والبنت كل صباح بتبصّ له من الشباك وبتقول: صباح الخير يا زغلول.'
+      }
+    ]
+  }
 ];
