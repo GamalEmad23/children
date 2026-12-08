@@ -39,6 +39,7 @@ window.STORIES = [
     title: 'أرنوب والظل الكبير',
     tagline: 'أرنب صغير خاف من ظلّه، وطلع في الآخر صاحبه.',
     lesson: 'الشجاعة',
+    video: 'video/arnoub.mp4',
     scenes: [
       {
         img: 'assets/stories/arnoub-1.jpg',
