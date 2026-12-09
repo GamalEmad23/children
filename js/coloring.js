@@ -4,6 +4,8 @@
 
   var ART = window.COLORING_ART || {};
   var SCENES = window.COLORING_SCENES || [];
+  var VB = window.COLORING_VB || [1600, 1000];
+  var AR = VB[0] / VB[1];
   var SVGNS = 'http://www.w3.org/2000/svg';
   var STORE_KEY = 'horoofy-coloring-v2';
   var WHITE = '#ffffff';
@@ -40,7 +42,7 @@
 
   function makeSvg(id, extraClass) {
     var svg = document.createElementNS(SVGNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 1600 1000');
+    svg.setAttribute('viewBox', '0 0 ' + VB[0] + ' ' + VB[1]);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     svg.setAttribute('xmlns', SVGNS);
     if (extraClass) svg.setAttribute('class', extraClass);
@@ -147,14 +149,14 @@
     if (!svgEl) return;
     var sw = stage.clientWidth, sh = stage.clientHeight;
     if (zoomMode) {
-      var zh = Math.max(200, sh - 2);
-      svgEl.style.width = Math.round(zh * 1.6) + 'px';
-      svgEl.style.height = Math.round(zh) + 'px';
+      var zw = Math.max(sw * 1.8, 520);
+      svgEl.style.width = Math.round(zw) + 'px';
+      svgEl.style.height = Math.round(zw / AR) + 'px';
     } else {
-      var w = Math.min(sw - 10, (sh - 10) * 1.6);
+      var w = Math.min(sw - 10, (sh - 10) * AR);
       w = Math.max(120, w);
       svgEl.style.width = Math.round(w) + 'px';
-      svgEl.style.height = Math.round(w / 1.6) + 'px';
+      svgEl.style.height = Math.round(w / AR) + 'px';
     }
   }
 
