@@ -176,6 +176,7 @@ window.STORIES = [
     title: 'زعتر والصدفة',
     tagline: 'كابوريا صغيرة لقت صدفة بتتكلم، وطلعت بيت حد تاني.',
     lesson: 'المشاركة',
+    videos: ['video/zaatar-1.mp4', 'video/zaatar-2.mp4', 'video/zaatar-3.mp4', 'video/zaatar-4.mp4', 'video/zaatar-5.mp4', 'video/zaatar-6.mp4', 'video/zaatar-7.mp4', 'video/zaatar-8.mp4', 'video/zaatar-9.mp4', 'video/zaatar-10.mp4', 'video/zaatar-11.mp4'],
     scenes: [
       {
         img: 'assets/stories/zaatar-1.jpg',
