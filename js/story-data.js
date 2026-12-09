@@ -108,6 +108,7 @@ window.STORIES = [
     title: 'بطبوط والمركب الورق',
     tagline: 'بطة صغيرة عملت مركب ورق، والمركب خدتها لحكاية أحلى.',
     lesson: 'الكرم',
+    videos: ['video/batboot-1.mp4', 'video/batboot-2.mp4', 'video/batboot-3.mp4', 'video/batboot-4.mp4', 'video/batboot-5.mp4', 'video/batboot-6.mp4', 'video/batboot-7.mp4', 'video/batboot-8.mp4', 'video/batboot-9.mp4', 'video/batboot-10.mp4'],
     scenes: [
       {
         img: 'assets/stories/batboot-1.jpg',
