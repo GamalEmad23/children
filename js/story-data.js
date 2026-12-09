@@ -244,6 +244,7 @@ window.STORIES = [
     title: 'زغلول والعش',
     tagline: 'حمامة صغيرة عايزة عش، ولقت واحد جاهز على البلكونة.',
     lesson: 'البيت',
+    videos: ['video/zaghloul-1.mp4', 'video/zaghloul-2.mp4', 'video/zaghloul-3.mp4', 'video/zaghloul-4.mp4', 'video/zaghloul-5.mp4', 'video/zaghloul-6.mp4', 'video/zaghloul-7.mp4', 'video/zaghloul-8.mp4', 'video/zaghloul-9.mp4', 'video/zaghloul-10.mp4'],
     scenes: [
       {
         img: 'assets/stories/zaghloul-1.jpg',
