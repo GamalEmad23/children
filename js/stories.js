@@ -48,16 +48,36 @@
   // وضع الفيديو: الحكاية كلها بملف واحد، ولو الملف مش حمل بنرجع للمشاهد المصوّرة
   function buildVideo(story, stage, onFail) {
     const poster = story.scenes[0] ? story.scenes[0].img : '';
+    const parts = (Array.isArray(story.videos) && story.videos.length) ? story.videos.slice() : [story.video];
     stage.innerHTML = `
       <div class="story-video-wrap">
-        <video class="story-video" controls playsinline preload="metadata" poster="${poster}" src="${story.video}">
+        <video class="story-video" controls playsinline preload="metadata" poster="${poster}" src="${parts[0]}">
           <img class="scene-art" src="${poster}" alt="غلاف حكاية ${story.title}">
         </video>
         <p class="story-video-note">الحكاية كاملة بصوت الراوي. شغّل الفيديو واسمعها من الأول للآخر.</p>
       </div>`;
     const video = $('.story-video', stage);
     if (!video) { onFail(); return; }
-    video.addEventListener('error', onFail, { once: true });
+    let part = 0;
+    let firstFailed = false;
+    video.addEventListener('error', () => {
+      if (part === 0 && !firstFailed) { firstFailed = true; onFail(); }
+    });
+    // تحميل الجزء الجاي في الخلفية عشان القلب يبقى سلس
+    function prefetch(i) {
+      if (i >= parts.length) return;
+      try { fetch(parts[i], { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
+    }
+    if (parts.length > 1) prefetch(1);
+    video.addEventListener('ended', () => {
+      if (part + 1 >= parts.length) return;
+      part += 1;
+      video.src = parts[part];
+      video.load();
+      prefetch(part + 1);
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    });
     const note = $('.story-video-note', stage);
     if (note) note.hidden = false;
     const count = $('#storyCount');
@@ -75,7 +95,7 @@
     document.title = `${story.title} — حروفي للأطفال`;
     const count = $('#storyCount');
     const autoBox = $('#autoPlay');
-    if (story.video && !forceStills) {
+    if ((story.video || (Array.isArray(story.videos) && story.videos.length)) && !forceStills) {
       const auto = autoBox ? autoBox.closest('.story-auto') : null;
       if (auto) auto.hidden = true;
       buildVideo(story, stage, () => { forceStills = true; if (auto) auto.hidden = false; initReader(); });
