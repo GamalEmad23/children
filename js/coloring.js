@@ -1,302 +1,411 @@
-/* ركن التلوين: اختار لون ودوس على أي جزء في الرسمة يتلوّن كله (مفيش فرشة) */
+/* ركن التلوين — تلوين بالدوس على أي جزء مقفول في الرسمة */
 (function () {
   'use strict';
 
-  var ART = window.COLORING_ART || {};
-  var SCENES = window.COLORING_SCENES || [];
-  var VB = window.COLORING_VB || [1600, 1000];
-  var AR = VB[0] / VB[1];
-  var SVGNS = 'http://www.w3.org/2000/svg';
-  var STORE_KEY = 'horoofy-coloring-v2';
-  var WHITE = '#ffffff';
-
-  var COLORS = [
-    ['#141414', 'أسود'], ['#6b6b6b', 'رمادي'], ['#8d5524', 'بني'], ['#e63946', 'أحمر'],
-    ['#ff7b00', 'برتقالي'], ['#ffd166', 'أصفر'], ['#fff3b0', 'أصفر فاتح'], ['#8ac926', 'أخضر فاتح'],
-    ['#1b7f3b', 'أخضر غامق'], ['#2a9d8f', 'أخضر مزرق'], ['#4cc9f0', 'سماوي'], ['#4361ee', 'أزرق'],
-    ['#9d4edd', 'بنفسجي'], ['#ff70a6', 'وردي'], ['#ffd8b1', 'بيج'], [WHITE, 'أبيض']
+  var SCENES = [
+    { id: 'soso', title: 'سوسو على السطوح', story: 'سوسو والنجمة الصغيرة' },
+    { id: 'arnoub', title: 'أرنوب في المرج', story: 'أرنوب والأرنبة' },
+    { id: 'koko', title: 'كوكو على الشجرة', story: 'كوكو اللي عايز يطير' },
+    { id: 'batboot', title: 'بطبوط في البركة', story: 'بطبوط والمركب' },
+    { id: 'semsem', title: 'سمسم والفانوس', story: 'سمسم والفانوس' },
+    { id: 'zaghloul', title: 'زغلول والكتاكيت', story: 'زغلول في العش' },
+    { id: 'felfel', title: 'فلفل في الحوض', story: 'فلفل والسمكة' },
+    { id: 'zaatar', title: 'زعتر على البحر', story: 'زعتر والبحر' },
+    { id: 'balloon', title: 'البالونات في السما', story: 'رحلة البالون' },
+    { id: 'numbers', title: 'سلة الفواكه', story: 'الفواكه والأرقام' }
   ];
+
+  var BASE = 'images/coloring/';
+  var STORE = 'coloring.v9.';
+  var PALETTE = ['#ef4444', '#f97316', '#f59e0b', '#fde047', '#a3e635', '#22c55e',
+    '#14b8a6', '#38bdf8', '#3b82f6', '#8b5cf6', '#ec4899', '#b45309',
+    '#78350f', '#9ca3af', '#ffffff', '#111827'];
 
   var grid = document.getElementById('colorGrid');
   var studio = document.getElementById('studio');
   var stage = document.getElementById('studioStage');
+  var canvas = document.getElementById('paintCanvas');
+  var ctx = canvas.getContext('2d');
   var paletteEl = document.getElementById('palette');
   var titleEl = document.getElementById('studioTitle');
   var storyEl = document.getElementById('studioStory');
   var printArea = document.getElementById('printArea');
-  if (!grid || !studio || !stage || !SCENES.length) return;
 
-  var color = COLORS[3][0];
-  var erasing = false;
-  var current = null;
-  var svgEl = null;
-  var undo = [];
-  var painting = false;
-  var lastPainted = null;
-  var zoomMode = false;
-  var startPt = null;
-  var pendingEl = null;
-  var saved = {};
+  var color = PALETTE[0];
+  var eraser = false;
 
-  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-
-  function makeSvg(id, extraClass) {
-    var svg = document.createElementNS(SVGNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + VB[0] + ' ' + VB[1]);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    svg.setAttribute('xmlns', SVGNS);
-    if (extraClass) svg.setAttribute('class', extraClass);
-    svg.innerHTML = ART[id] || '';
-    var parts = svg.querySelectorAll('.cp');
-    for (var i = 0; i < parts.length; i++) parts[i].setAttribute('data-i', String(i));
-    return svg;
-  }
-
-  function countParts(id) {
-    var probe = makeSvg(id);
-    return probe.querySelectorAll('.cp').length;
-  }
-
-  /* ---------- شبكة الرسمات ---------- */
-  var cards = SCENES.map(function (s) {
-    var card = document.createElement('article');
-    card.className = 'color-card';
-    var thumb = document.createElement('button');
-    thumb.type = 'button';
-    thumb.className = 'color-thumb';
-    thumb.setAttribute('data-open', s.id);
-    thumb.setAttribute('aria-label', 'لوّن ' + s.title);
-    var mini = makeSvg(s.id, 'thumb-svg');
-    mini.setAttribute('aria-hidden', 'true');
-    thumb.appendChild(mini);
-    var body = document.createElement('div');
-    body.className = 'color-card-body';
-    body.innerHTML = '<span class="color-chip">' + s.story + '</span><h3>' + s.title + '</h3>' +
-      '<span class="color-count">' + countParts(s.id) + ' جزء يتلوّن لوحده</span>' +
-      '<button type="button" class="btn-color" data-open="' + s.id + '">لوّنها دلوقتي</button>';
-    card.appendChild(thumb);
-    card.appendChild(body);
-    grid.appendChild(card);
-    return card;
-  });
-
-  /* ---------- الباليتة ---------- */
-  COLORS.forEach(function (c, i) {
+  /* ---------- الصفحة ---------- */
+  SCENES.forEach(function (sc) {
+    var fig = document.createElement('figure');
+    fig.className = 'color-card';
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'swatch';
-    b.style.background = c[0];
-    b.setAttribute('data-color', c[0]);
-    b.setAttribute('aria-label', c[1]);
-    b.setAttribute('aria-pressed', 'false');
-    b.setAttribute('title', c[1]);
-    paletteEl.appendChild(b);
+    b.className = 'color-thumb';
+    b.setAttribute('data-open', sc.id);
+    b.setAttribute('aria-label', 'لوّن ' + sc.title);
+    var im = document.createElement('img');
+    im.src = BASE + sc.id + '.png';
+    im.alt = sc.title;
+    im.loading = 'lazy';
+    b.appendChild(im);
+    var cap = document.createElement('figcaption');
+    cap.textContent = sc.title;
+    fig.appendChild(b);
+    fig.appendChild(cap);
+    grid.appendChild(fig);
   });
 
-  function setColor(c) {
-    color = c;
-    erasing = false;
-    var er = studio.querySelector('[data-eraser]');
-    if (er) er.setAttribute('aria-pressed', 'false');
-    Array.prototype.forEach.call(paletteEl.children, function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-color') === c ? 'true' : 'false');
+  PALETTE.forEach(function (c, i) {
+    var s = document.createElement('button');
+    s.type = 'button';
+    s.className = 'swatch';
+    s.style.background = c;
+    s.setAttribute('aria-label', 'لون');
+    s.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    s.addEventListener('click', function () {
+      color = c;
+      setEraser(false);
+      [].forEach.call(paletteEl.children, function (n) { n.setAttribute('aria-pressed', 'false'); });
+      s.setAttribute('aria-pressed', 'true');
     });
-  }
+    paletteEl.appendChild(s);
+  });
 
-  function setEraser(on) {
-    erasing = on;
-    studio.querySelector('[data-eraser]').setAttribute('aria-pressed', on ? 'true' : 'false');
-    if (on) {
-      Array.prototype.forEach.call(paletteEl.children, function (b) { b.setAttribute('aria-pressed', 'false'); });
-    } else {
-      setColor(color);
-    }
-  }
-
-  /* ---------- التلوين ---------- */
-  function save() {
-    if (!current || !svgEl) return;
-    var map = {};
-    var parts = svgEl.querySelectorAll('.cp');
-    for (var i = 0; i < parts.length; i++) {
-      var f = parts[i].style.fill;
-      if (f) map[parts[i].getAttribute('data-i')] = f;
-    }
-    saved[current] = map;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (e) {}
-  }
-
-  function applySaved() {
-    var map = saved[current];
-    if (!map) return;
-    var parts = svgEl.querySelectorAll('.cp');
-    for (var i = 0; i < parts.length; i++) {
-      var f = map[parts[i].getAttribute('data-i')];
-      if (f) parts[i].style.fill = f;
-    }
-  }
-
-  function paint(el) {
-    if (!el || !el.classList || !el.classList.contains('cp')) return;
-    var next = erasing ? WHITE : color;
-    if ((el.style.fill || WHITE) === next) return;
-    undo.push({ el: el, prev: el.style.fill || '' });
-    el.style.fill = next;
-    save();
-  }
-
-  function fitStage() {
-    if (!svgEl) return;
-    var sw = stage.clientWidth, sh = stage.clientHeight;
-    if (zoomMode) {
-      var zw = Math.max(sw * 1.8, 520);
-      svgEl.style.width = Math.round(zw) + 'px';
-      svgEl.style.height = Math.round(zw / AR) + 'px';
-    } else {
-      var w = Math.min(sw - 10, (sh - 10) * AR);
-      w = Math.max(120, w);
-      svgEl.style.width = Math.round(w) + 'px';
-      svgEl.style.height = Math.round(w / AR) + 'px';
-    }
-  }
-
-  function paintAt(x, y) {
-    var el = document.elementFromPoint(x, y);
-    if (el === lastPainted) return;
-    lastPainted = el;
-    paint(el);
-  }
-
-  /* ---------- فتح/قفل ---------- */
-  function open(id) {
-    var scene = null;
-    SCENES.forEach(function (s) { if (s.id === id) scene = s; });
-    if (!scene) return;
-    current = id;
-    undo = [];
-    titleEl.textContent = scene.title;
-    storyEl.textContent = scene.story;
-    stage.innerHTML = '';
-    svgEl = makeSvg(id);
-    svgEl.setAttribute('role', 'img');
-    svgEl.setAttribute('aria-label', 'رسمة ' + scene.title + ' للتلوين');
-    stage.appendChild(svgEl);
-    applySaved();
-    zoomMode = false;
-    stage.classList.remove('zoomed');
-    var zb = studio.querySelector('[data-zoom]');
-    if (zb) zb.setAttribute('aria-pressed', 'false');
-    studio.hidden = false;
-    document.body.classList.add('studio-open');
-    fitStage();
-    setEraser(false);
-    try { if (history.replaceState) history.replaceState(null, '', '#' + id); } catch (err) {}
-    var closeBtn = studio.querySelector('[data-close]');
-    if (closeBtn) closeBtn.focus();
-  }
-
-  function close() {
-    studio.hidden = true;
-    stage.innerHTML = '';
-    svgEl = null;
-    current = null;
-    document.body.classList.remove('studio-open');
-    try { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search); } catch (err) {}
-  }
-
-  function printScene() {
-    if (!svgEl) return;
-    printArea.innerHTML = '';
-    var clone = svgEl.cloneNode(true);
-    clone.removeAttribute('class');
-    clone.removeAttribute('role');
-    clone.removeAttribute('aria-label');
-    printArea.appendChild(clone);
-    window.print();
-  }
-
-  /* ---------- أحداث ---------- */
   grid.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-open]');
-    if (!b) return;
-    e.preventDefault();
-    open(b.getAttribute('data-open'));
+    var b = e.target.closest ? e.target.closest('[data-open]') : null;
+    if (b) openScene(b.getAttribute('data-open'));
   });
 
   studio.addEventListener('click', function (e) {
-    if (e.target.closest('[data-close]')) { close(); return; }
-    if (e.target.closest('[data-print]')) { printScene(); return; }
-    if (e.target.closest('[data-undo]')) {
-      var step = undo.pop();
-      if (step) { step.el.style.fill = step.prev; save(); }
-      return;
+    var t = e.target.closest ? e.target.closest('[data-close],[data-zoom],[data-print],[data-eraser],[data-undo],[data-clear]') : null;
+    if (!t) return;
+    if (t.hasAttribute('data-close')) closeScene();
+    else if (t.hasAttribute('data-zoom')) toggleZoom(t);
+    else if (t.hasAttribute('data-print')) printScene();
+    else if (t.hasAttribute('data-eraser')) setEraser(!eraser);
+    else if (t.hasAttribute('data-undo')) undo();
+    else if (t.hasAttribute('data-clear')) clearAll();
+  });
+
+  function setEraser(v) {
+    eraser = v;
+    var b = studio.querySelector('[data-eraser]');
+    if (b) b.setAttribute('aria-pressed', v ? 'true' : 'false');
+  }
+
+  /* ---------- حالة الرسمة ---------- */
+  var S = null;         /* {id,W,H,line,stamp,stampId,paintCtx,paintImg,lineCv,actions,undo} */
+  var view = { s: 1, tx: 0, ty: 0 };
+  var zoomed = false;
+  var autoFit = true;
+
+  function openScene(id) {
+    var sc = SCENES.filter(function (x) { return x.id === id; })[0];
+    if (!sc) return;
+    titleEl.textContent = sc.title;
+    storyEl.textContent = sc.story;
+    studio.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var img = new Image();
+    img.onload = function () { setup(sc, img); };
+    img.onerror = function () { storyEl.textContent = 'مش قادر أحمّل الرسمة'; };
+    img.src = BASE + id + '.png';
+  }
+
+  function closeScene() {
+    studio.hidden = true;
+    document.body.style.overflow = '';
+    S = null;
+  }
+
+  function setup(sc, img) {
+    var W = img.naturalWidth, H = img.naturalHeight;
+    var tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    var tctx = tmp.getContext('2d');
+    tctx.drawImage(img, 0, 0);
+    var src = tctx.getImageData(0, 0, W, H).data;
+
+    var line = new Uint8Array(W * H);
+    var lineImg = tctx.createImageData(W, H);
+    var ld = lineImg.data;
+    for (var i = 0, p = 0; i < W * H; i++, p += 4) {
+      var dark = src[p] < 128;
+      line[i] = dark ? 1 : 0;
+      if (dark) { ld[p] = 17; ld[p + 1] = 24; ld[p + 2] = 39; ld[p + 3] = 255; }
     }
-    if (e.target.closest('[data-clear]')) {
-      var parts = svgEl ? svgEl.querySelectorAll('.cp') : [];
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].style.fill) {
-          undo.push({ el: parts[i], prev: parts[i].style.fill });
-          parts[i].style.fill = '';
+    var lineCv = document.createElement('canvas');
+    lineCv.width = W; lineCv.height = H;
+    lineCv.getContext('2d').putImageData(lineImg, 0, 0);
+
+    var paintCv = document.createElement('canvas');
+    paintCv.width = W; paintCv.height = H;
+    var paintCtx = paintCv.getContext('2d');
+    var paintImg = paintCtx.createImageData(W, H);
+
+    S = {
+      id: sc.id, W: W, H: H, line: line, stamp: new Int32Array(W * H), stampId: 0,
+      paintCv: paintCv, paintCtx: paintCtx, paintImg: paintImg, lineCv: lineCv,
+      actions: [], undo: []
+    };
+
+    var saved = loadSaved(sc.id);
+    saved.forEach(function (a) { applyFill(a.x, a.y, a.c, false); });
+    S.actions = saved.slice();
+
+    fit();
+    render();
+    requestAnimationFrame(function () { fit(); render(); });
+    setTimeout(function () { fit(); render(); }, 260);
+  }
+
+  function computeFit() {
+    var cw = stage.clientWidth || 360, ch = stage.clientHeight || 520;
+    var s = Math.min(cw / S.W, ch / S.H);
+    view.s = s;
+    view.tx = (cw - S.W * s) / 2;
+    view.ty = (ch - S.H * s) / 2;
+  }
+
+  function fit() {
+    computeFit();
+    autoFit = true;
+    zoomed = false;
+    var zb = studio.querySelector('[data-zoom]');
+    if (zb) zb.setAttribute('aria-pressed', 'false');
+  }
+
+  function toggleZoom(btn) {
+    if (!S) return;
+    var cw = stage.clientWidth, ch = stage.clientHeight;
+    if (zoomed) { fit(); }
+    else {
+      var s = Math.min(cw / S.W, ch / S.H) * 2.2;
+      view.s = s;
+      view.tx = (cw - S.W * s) / 2;
+      view.ty = (ch - S.H * s) / 2;
+      zoomed = true;
+      autoFit = false;
+      btn.setAttribute('aria-pressed', 'true');
+    }
+    render();
+  }
+
+  function render() {
+    if (!S) return;
+    if (autoFit) computeFit();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cw = stage.clientWidth, ch = stage.clientHeight;
+    var bw = Math.max(1, Math.round(cw * dpr)), bh = Math.max(1, Math.round(ch * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#f4ece0';
+    ctx.fillRect(0, 0, bw, bh);
+    ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.tx, dpr * view.ty);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, S.W, S.H);
+    ctx.drawImage(S.paintCv, 0, 0);
+    ctx.drawImage(S.lineCv, 0, 0);
+  }
+
+  /* ---------- التلوين ---------- */
+  function hexRGB(h) {
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  }
+
+  function applyFill(px, py, hex, record) {
+    if (!S) return false;
+    var W = S.W, H = S.H;
+    var x0 = Math.round(px), y0 = Math.round(py);
+    if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return false;
+    if (S.line[y0 * W + x0]) return false;
+
+    var id = ++S.stampId;
+    var stamp = S.stamp, line = S.line;
+    var out = [];
+    var stack = [x0, y0];
+    while (stack.length) {
+      var y = stack.pop(), x = stack.pop();
+      var xl = x;
+      while (xl > 0 && !line[y * W + xl - 1] && stamp[y * W + xl - 1] !== id) xl--;
+      var spanUp = false, spanDown = false;
+      for (var xx = xl; xx < W; xx++) {
+        var p = y * W + xx;
+        if (line[p] || stamp[p] === id) break;
+        stamp[p] = id;
+        out.push(p);
+        if (y > 0) {
+          var q = p - W;
+          if (!line[q] && stamp[q] !== id) { if (!spanUp) { stack.push(xx, y - 1); spanUp = true; } }
+          else spanUp = false;
+        }
+        if (y < H - 1) {
+          var q2 = p + W;
+          if (!line[q2] && stamp[q2] !== id) { if (!spanDown) { stack.push(xx, y + 1); spanDown = true; } }
+          else spanDown = false;
         }
       }
-      save();
-      return;
     }
-    if (e.target.closest('[data-zoom]')) {
-      zoomMode = !zoomMode;
-      stage.classList.toggle('zoomed', zoomMode);
-      e.target.closest('[data-zoom]').setAttribute('aria-pressed', zoomMode ? 'true' : 'false');
-      fitStage();
-      return;
+    if (!out.length) return false;
+
+    var rgb = hexRGB(hex);
+    var d = S.paintImg.data;
+    var prev = new Uint32Array(out.length);
+    var dv = new DataView(d.buffer);
+    for (var i = 0; i < out.length; i++) {
+      var pi = out[i], o = pi * 4;
+      prev[i] = dv.getUint32(o);
+      d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255;
     }
-    if (e.target.closest('[data-eraser]')) { setEraser(!erasing); return; }
-    var sw = e.target.closest('.swatch');
-    if (sw) setColor(sw.getAttribute('data-color'));
-  });
+    S.paintCtx.putImageData(S.paintImg, 0, 0);
 
-  stage.addEventListener('pointerdown', function (e) {
-    if (!svgEl || e.button > 0) return;
-    painting = true;
-    lastPainted = null;
-    startPt = { x: e.clientX, y: e.clientY };
-    if (zoomMode) { pendingEl = document.elementFromPoint(e.clientX, e.clientY); return; }
-    paintAt(e.clientX, e.clientY);
-  });
-  stage.addEventListener('pointermove', function (e) {
-    if (!painting || zoomMode) return;
-    if (e.pointerType === 'mouse' && e.buttons === 0) { painting = false; return; }
-    paintAt(e.clientX, e.clientY);
-  });
-  stage.addEventListener('pointerup', function (e) {
-    if (painting && zoomMode && startPt && pendingEl) {
-      var dx = Math.abs(e.clientX - startPt.x), dy = Math.abs(e.clientY - startPt.y);
-      if (dx < 10 && dy < 10) paint(pendingEl);
+    if (record) {
+      S.undo.push({ idx: Int32Array.from(out), prev: prev });
+      if (S.undo.length > 12) S.undo.shift();
+      S.actions.push({ x: x0, y: y0, c: hex });
+      save(S.id, S.actions);
     }
-    painting = false; lastPainted = null; pendingEl = null; startPt = null;
-  });
-  ['pointercancel', 'pointerleave'].forEach(function (ev) {
-    stage.addEventListener(ev, function () { painting = false; lastPainted = null; pendingEl = null; startPt = null; });
-  });
-  window.addEventListener('blur', function () { painting = false; });
-  var fitTimer = null;
-  window.addEventListener('resize', function () {
-    clearTimeout(fitTimer);
-    fitTimer = setTimeout(fitStage, 120);
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !studio.hidden) close();
-  });
-
-  window.addEventListener('hashchange', function () {
-    var id = location.hash.slice(1);
-    if (id && ART[id]) open(id);
-    else if (!id && !studio.hidden) close();
-  });
-
-  setColor(color);
-  if (location.hash.length > 1) {
-    var id = location.hash.slice(1);
-    if (ART[id]) open(id);
+    render();
+    return true;
   }
+
+  function undo() {
+    if (!S || !S.undo.length) return;
+    var step = S.undo.pop();
+    var d = S.paintImg.data;
+    var dv = new DataView(d.buffer);
+    for (var i = 0; i < step.idx.length; i++) dv.setUint32(step.idx[i] * 4, step.prev[i]);
+    S.paintCtx.putImageData(S.paintImg, 0, 0);
+    S.actions.pop();
+    save(S.id, S.actions);
+    render();
+  }
+
+  function clearAll() {
+    if (!S) return;
+    S.paintImg = S.paintCtx.createImageData(S.W, S.H);
+    S.paintCtx.putImageData(S.paintImg, 0, 0);
+    S.actions = [];
+    S.undo = [];
+    save(S.id, []);
+    render();
+  }
+
+  function save(id, actions) {
+    try {
+      if (actions.length) localStorage.setItem(STORE + id, JSON.stringify(actions));
+      else localStorage.removeItem(STORE + id);
+    } catch (e) { /* ممتلئ */ }
+  }
+
+  function loadSaved(id) {
+    try {
+      var raw = localStorage.getItem(STORE + id);
+      if (!raw) return [];
+      var a = JSON.parse(raw);
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+
+  /* ---------- اللمس والتكبير ---------- */
+  var ptrs = new Map();
+  var pinch = null;
+  var drag = null;
+
+  function cssPoint(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!S) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = cssPoint(e);
+    ptrs.set(e.pointerId, p);
+    if (ptrs.size === 2) {
+      var two = Array.from(ptrs.values());
+      pinch = {
+        d: Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y),
+        s: view.s, tx: view.tx, ty: view.ty,
+        mx: (two[0].x + two[1].x) / 2, my: (two[0].y + two[1].y) / 2
+      };
+      drag = null;
+    } else if (ptrs.size === 1) {
+      drag = { sx: p.x, sy: p.y, tx: view.tx, ty: view.ty, moved: false };
+    }
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!S || !ptrs.has(e.pointerId)) return;
+    var p = cssPoint(e);
+    ptrs.set(e.pointerId, p);
+    if (pinch && ptrs.size >= 2) {
+      var two = Array.from(ptrs.values());
+      var d = Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y) || 1;
+      var k = Math.max(0.4, Math.min(9, (pinch.s * d) / pinch.d)) / pinch.s;
+      var ns = pinch.s * k;
+      var mx = (two[0].x + two[1].x) / 2, my = (two[0].y + two[1].y) / 2;
+      view.s = ns;
+      autoFit = false;
+      view.tx = mx - (pinch.mx - pinch.tx) * k;
+      view.ty = my - (pinch.my - pinch.ty) * k;
+      render();
+    } else if (drag) {
+      var dx = p.x - drag.sx, dy = p.y - drag.sy;
+      if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (drag.moved) {
+        view.tx = drag.tx + dx;
+        view.ty = drag.ty + dy;
+        autoFit = false;
+        render();
+      }
+    }
+  });
+
+  function endPointer(e) {
+    if (!S) return;
+    var had = ptrs.has(e.pointerId);
+    var p = cssPoint(e);
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (had && drag && !drag.moved && ptrs.size === 0 && e.type === 'pointerup') {
+      var ix = (p.x - view.tx) / view.s;
+      var iy = (p.y - view.ty) / view.s;
+      applyFill(ix, iy, eraser ? '#ffffff' : color, true);
+    }
+    if (ptrs.size === 0) drag = null;
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  /* ---------- الطباعة ---------- */
+  function printScene() {
+    if (!S) return;
+    var c = document.createElement('canvas');
+    c.width = S.W; c.height = S.H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, S.W, S.H);
+    g.drawImage(S.paintCv, 0, 0);
+    g.drawImage(S.lineCv, 0, 0);
+    printArea.innerHTML = '';
+    var im = new Image();
+    im.src = c.toDataURL('image/png');
+    im.onload = function () { printArea.appendChild(im); window.print(); };
+  }
+
+  /* ---------- إعادة الرسم عند تغيّر الحجم ---------- */
+  var rt;
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      if (!S) return;
+      fit(); render();
+    }).observe(stage);
+  }
+  window.addEventListener('resize', function () {
+    if (!S) return;
+    clearTimeout(rt);
+    rt = setTimeout(function () { fit(); render(); }, 150);
+  });
 })();
