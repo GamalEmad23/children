@@ -142,6 +142,7 @@ window.STORIES = [
     title: 'فلفل والقمر اللي في المية',
     tagline: 'فار صغير افتكر إن القمر وقع في الطشت، وحاول ينقذه.',
     lesson: 'الفضول',
+    videos: ['video/felfel-1.mp4', 'video/felfel-2.mp4', 'video/felfel-3.mp4', 'video/felfel-4.mp4', 'video/felfel-5.mp4', 'video/felfel-6.mp4', 'video/felfel-7.mp4', 'video/felfel-8.mp4', 'video/felfel-9.mp4', 'video/felfel-10.mp4'],
     scenes: [
       {
         img: 'assets/stories/felfel-1.jpg',
