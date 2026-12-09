@@ -271,8 +271,8 @@
     const autoBox = $('#autoPlay');
     if ((story.video || (Array.isArray(story.videos) && story.videos.length)) && !forceStills) {
       const auto = autoBox ? autoBox.closest('.story-auto') : null;
-      if (auto) auto.hidden = true;
-      buildVideo(story, stage, () => { forceStills = true; if (auto) auto.hidden = false; initReader(); });
+      if (auto) { auto.hidden = true; auto.style.display = 'none'; }
+      buildVideo(story, stage, () => { forceStills = true; if (auto) { auto.hidden = false; auto.style.display = ''; } initReader(); });
       return;
     }
     let index = 0;
