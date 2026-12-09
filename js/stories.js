@@ -122,8 +122,9 @@
     ensurePlayerCss();
     const poster = story.scenes[0] ? story.scenes[0].img : '';
     const here = stories.findIndex(s => s.id === story.id);
-    const nextStory = here >= 0 ? (stories[here + 1] || stories[0]) : null;
-    const nextLink = nextStory && nextStory.id !== story.id
+    // آخر حكاية في المكتبة مفيهاش "اللي بعدها"، عشان ما نرجّعش الطفل لأول حكاية من غير ما يقصد
+    const nextStory = here >= 0 && here + 1 < stories.length ? stories[here + 1] : null;
+    const nextLink = nextStory
       ? `<a class="btn secondary" href="story.html?id=${nextStory.id}">الحكاية اللي بعدها: ${nextStory.title}</a>` : '';
     const parts = (Array.isArray(story.videos) && story.videos.length) ? story.videos.slice() : [story.video];
     let durs = (Array.isArray(story.durations) && story.durations.length === parts.length) ? story.durations.map(Number) : null;
