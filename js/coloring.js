@@ -77,11 +77,12 @@
   });
 
   studio.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-close],[data-zoom],[data-print],[data-eraser],[data-undo],[data-clear]') : null;
+    var t = e.target.closest ? e.target.closest('[data-close],[data-zoom],[data-print],[data-save],[data-eraser],[data-undo],[data-clear]') : null;
     if (!t) return;
     if (t.hasAttribute('data-close')) closeScene();
     else if (t.hasAttribute('data-zoom')) toggleZoom(t);
     else if (t.hasAttribute('data-print')) printScene();
+    else if (t.hasAttribute('data-save')) saveScene();
     else if (t.hasAttribute('data-eraser')) setEraser(!eraser);
     else if (t.hasAttribute('data-undo')) undo();
     else if (t.hasAttribute('data-clear')) clearAll();
@@ -378,6 +379,47 @@
 
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
+
+  /* ---------- الحفظ في الصور ---------- */
+  function toast(msg, ms) {
+    var old = stage.querySelector('.toast');
+    if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.className = 'toast';
+    d.textContent = msg;
+    stage.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms || 3800);
+  }
+
+  function saveScene() {
+    if (!S) return;
+    var c = document.createElement('canvas');
+    c.width = S.W; c.height = S.H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, S.W, S.H);
+    g.drawImage(S.paintCv, 0, 0);
+    g.drawImage(S.lineCv, 0, 0);
+    var name = 'haroofi-coloring-' + S.id + '.png';
+    var done = function (href, revoke) {
+      var a = document.createElement('a');
+      a.href = href;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        if (revoke) URL.revokeObjectURL(href);
+      }, 5000);
+      toast('الصورة اتحفظت. لو مش لاقيها في الصور، دوس مطوّل على الصورة واختار «حفظ».', 5200);
+    };
+    if (c.toBlob) {
+      c.toBlob(function (b) { if (b) done(URL.createObjectURL(b), true); else done(c.toDataURL('image/png'), false); }, 'image/png');
+    } else {
+      done(c.toDataURL('image/png'), false);
+    }
+  }
 
   /* ---------- الطباعة ---------- */
   function printScene() {

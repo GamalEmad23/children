@@ -150,6 +150,45 @@
 
 .tool[aria-pressed="true"] { background: #ffe9c9; border-color: #e8b96a; }
 
+.studio-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.action-btn {
+  flex: 1 1 0;
+  min-height: 50px;
+  border-radius: 14px;
+  border: 2px solid #e3d5bd;
+  font: 800 16px/1 Cairo, system-ui, sans-serif;
+  color: #3d2f1b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.action-btn.save { background: #ffe08a; border-color: #e6b53f; }
+.action-btn.print { background: #cfe8ff; border-color: #8fc2ee; }
+.action-btn:active { transform: translateY(1px); }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: rgba(45, 34, 18, 0.92);
+  color: #fff;
+  font: 700 14px/1.4 Cairo, system-ui, sans-serif;
+  padding: 10px 16px;
+  border-radius: 12px;
+  max-width: 88%;
+  text-align: center;
+  z-index: 5;
+}
+
 .studio-hint {
   margin: 8px 2px 0;
   font: 400 12px/1.4 Cairo, system-ui, sans-serif;
