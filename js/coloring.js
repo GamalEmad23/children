@@ -109,7 +109,8 @@
     var sc = SCENES.filter(function (x) { return x.id === id; })[0];
     if (!sc) return;
     titleEl.textContent = sc.title;
-    storyEl.textContent = sc.story;
+    storyEl.textContent = sc.story || '';
+    storyEl.style.display = (sc.story && sc.story !== sc.title) ? '' : 'none';
     if (window.HoroofyResume) window.HoroofyResume.saveColoring({ id: sc.id, title: sc.title });
     studio.hidden = false;
     document.body.style.overflow = 'hidden';
