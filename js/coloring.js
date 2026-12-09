@@ -1,70 +1,101 @@
-/* ركن التلوين: رسم مشاهد الحكايات على الشاشة بالإصبع أو الماوس */
+/* ركن التلوين: اختار لون ودوس على أي جزء في الرسمة يتلوّن كله (مفيش فرشة) */
 (function () {
   'use strict';
 
-  var SCENES = [
-    { id: 'soso',     title: 'سوسو على السطوح',       story: 'سوسو والنجمة الصغيرة' },
-    { id: 'arnoub',   title: 'أرنوب في جحره',          story: 'أرنوب والظل الكبير' },
-    { id: 'koko',     title: 'كوكو في الحديقة',        story: 'كوكو اللي عايز يطير' },
-    { id: 'batboot',  title: 'بطبوط على الشط',         story: 'بطبوط والمركب الورق' },
-    { id: 'felfel',   title: 'فلفل جانب الحوض',        story: 'فلفل والقمر اللي في المية' },
-    { id: 'zaatar',   title: 'زعتر والصدفة على الشط',  story: 'زعتر والصدفة' },
-    { id: 'semsem',   title: 'سمسم والفانوس',          story: 'سمسم والفانوس' },
-    { id: 'zaghloul', title: 'زغلول والعش',            story: 'زغلول والعش' }
+  var ART = window.COLORING_ART || {};
+  var SCENES = window.COLORING_SCENES || [];
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var STORE_KEY = 'horoofy-coloring-v2';
+  var WHITE = '#ffffff';
+
+  var COLORS = [
+    ['#141414', 'أسود'], ['#6b6b6b', 'رمادي'], ['#8d5524', 'بني'], ['#e63946', 'أحمر'],
+    ['#ff7b00', 'برتقالي'], ['#ffd166', 'أصفر'], ['#fff3b0', 'أصفر فاتح'], ['#8ac926', 'أخضر فاتح'],
+    ['#1b7f3b', 'أخضر غامق'], ['#2a9d8f', 'أخضر مزرق'], ['#4cc9f0', 'سماوي'], ['#4361ee', 'أزرق'],
+    ['#9d4edd', 'بنفسجي'], ['#ff70a6', 'وردي'], ['#ffd8b1', 'بيج'], [WHITE, 'أبيض']
   ];
 
-  var COLORS = ['#1c1c1c', '#8d99ae', '#e63946', '#ff7b00', '#ffd166', '#8ac926',
-                '#2a9d8f', '#4cc9f0', '#4361ee', '#9d4edd', '#ff70a6', '#8d5524'];
-
-  var SIZES = [0.012, 0.018, 0.026, 0.038, 0.055];
-
-  function art(id) {
-    return (window.COLORING_ART && window.COLORING_ART[id]) || ('assets/coloring/' + id + '.png');
-  }
-
   var grid = document.getElementById('colorGrid');
-  var painter = document.getElementById('painter');
-  if (!grid || !painter) return;
-
-  var img = document.getElementById('paintArt');
-  var cv = document.getElementById('paintCanvas');
-  var ctx = cv.getContext('2d');
+  var studio = document.getElementById('studio');
+  var stage = document.getElementById('studioStage');
   var paletteEl = document.getElementById('palette');
-  var titleEl = document.getElementById('painterTitle');
-  var storyEl = document.getElementById('painterStory');
-  var brushEl = document.getElementById('brushSize');
-  var eraserBtn = painter.querySelector('[data-eraser]');
+  var titleEl = document.getElementById('studioTitle');
+  var storyEl = document.getElementById('studioStory');
+  var printArea = document.getElementById('printArea');
+  if (!grid || !studio || !stage || !SCENES.length) return;
 
-  var strokes = [];
-  var cur = null;
-  var color = COLORS[2];
-  var sizeIdx = 2;
+  var color = COLORS[3][0];
   var erasing = false;
-  var dpr = 1;
+  var current = null;
+  var svgEl = null;
+  var undo = [];
+  var painting = false;
+  var lastPainted = null;
+  var zoomMode = false;
+  var startPt = null;
+  var pendingEl = null;
+  var saved = {};
 
-  function cardHTML(s) {
-    return '<article class="color-card">' +
-      '<a class="color-thumb" href="#' + s.id + '" data-open="' + s.id + '" aria-label="لوّن ' + s.title + '">' +
-        '<img src="' + art(s.id) + '" alt="رسمة ' + s.title + ' للتلوين" loading="lazy" width="2100" height="1575">' +
-      '</a>' +
-      '<div class="color-card-body">' +
-        '<span class="color-chip">' + s.story + '</span>' +
-        '<h3>' + s.title + '</h3>' +
-        '<button type="button" class="btn-color" data-open="' + s.id + '">لوّن الصورة</button>' +
-      '</div>' +
-    '</article>';
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+
+  function makeSvg(id, extraClass) {
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 1600 1000');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('xmlns', SVGNS);
+    if (extraClass) svg.setAttribute('class', extraClass);
+    svg.innerHTML = ART[id] || '';
+    var parts = svg.querySelectorAll('.cp');
+    for (var i = 0; i < parts.length; i++) parts[i].setAttribute('data-i', String(i));
+    return svg;
   }
 
-  grid.innerHTML = SCENES.map(cardHTML).join('');
+  function countParts(id) {
+    var probe = makeSvg(id);
+    return probe.querySelectorAll('.cp').length;
+  }
 
-  paletteEl.innerHTML = COLORS.map(function (c, i) {
-    return '<button type="button" class="swatch" data-color="' + c + '" style="background:' + c + '" aria-label="لون ' + (i + 1) + '" aria-pressed="false"></button>';
-  }).join('');
+  /* ---------- شبكة الرسمات ---------- */
+  var cards = SCENES.map(function (s) {
+    var card = document.createElement('article');
+    card.className = 'color-card';
+    var thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.className = 'color-thumb';
+    thumb.setAttribute('data-open', s.id);
+    thumb.setAttribute('aria-label', 'لوّن ' + s.title);
+    var mini = makeSvg(s.id, 'thumb-svg');
+    mini.setAttribute('aria-hidden', 'true');
+    thumb.appendChild(mini);
+    var body = document.createElement('div');
+    body.className = 'color-card-body';
+    body.innerHTML = '<span class="color-chip">' + s.story + '</span><h3>' + s.title + '</h3>' +
+      '<span class="color-count">' + countParts(s.id) + ' جزء يتلوّن لوحده</span>' +
+      '<button type="button" class="btn-color" data-open="' + s.id + '">لوّنها دلوقتي</button>';
+    card.appendChild(thumb);
+    card.appendChild(body);
+    grid.appendChild(card);
+    return card;
+  });
+
+  /* ---------- الباليتة ---------- */
+  COLORS.forEach(function (c, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = c[0];
+    b.setAttribute('data-color', c[0]);
+    b.setAttribute('aria-label', c[1]);
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('title', c[1]);
+    paletteEl.appendChild(b);
+  });
 
   function setColor(c) {
     color = c;
     erasing = false;
-    eraserBtn.setAttribute('aria-pressed', 'false');
+    var er = studio.querySelector('[data-eraser]');
+    if (er) er.setAttribute('aria-pressed', 'false');
     Array.prototype.forEach.call(paletteEl.children, function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-color') === c ? 'true' : 'false');
     });
@@ -72,7 +103,7 @@
 
   function setEraser(on) {
     erasing = on;
-    eraserBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    studio.querySelector('[data-eraser]').setAttribute('aria-pressed', on ? 'true' : 'false');
     if (on) {
       Array.prototype.forEach.call(paletteEl.children, function (b) { b.setAttribute('aria-pressed', 'false'); });
     } else {
@@ -80,140 +111,168 @@
     }
   }
 
-  function cssSize() {
-    return { w: cv.width / dpr, h: cv.height / dpr };
+  /* ---------- التلوين ---------- */
+  function save() {
+    if (!current || !svgEl) return;
+    var map = {};
+    var parts = svgEl.querySelectorAll('.cp');
+    for (var i = 0; i < parts.length; i++) {
+      var f = parts[i].style.fill;
+      if (f) map[parts[i].getAttribute('data-i')] = f;
+    }
+    saved[current] = map;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (e) {}
   }
 
-  function applyStrokeStyle(s) {
-    var sz = cssSize();
-    ctx.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = s.c;
-    ctx.fillStyle = s.c;
-    ctx.lineWidth = Math.max(1, s.w * sz.w);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  function applySaved() {
+    var map = saved[current];
+    if (!map) return;
+    var parts = svgEl.querySelectorAll('.cp');
+    for (var i = 0; i < parts.length; i++) {
+      var f = map[parts[i].getAttribute('data-i')];
+      if (f) parts[i].style.fill = f;
+    }
   }
 
-  function drawDot(s, p) {
-    var sz = cssSize();
-    applyStrokeStyle(s);
-    ctx.beginPath();
-    ctx.arc(p[0] * sz.w, p[1] * sz.h, ctx.lineWidth / 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
+  function paint(el) {
+    if (!el || !el.classList || !el.classList.contains('cp')) return;
+    var next = erasing ? WHITE : color;
+    if ((el.style.fill || WHITE) === next) return;
+    undo.push({ el: el, prev: el.style.fill || '' });
+    el.style.fill = next;
+    save();
   }
 
-  function drawSeg(s, a, b) {
-    var sz = cssSize();
-    applyStrokeStyle(s);
-    ctx.beginPath();
-    ctx.moveTo(a[0] * sz.w, a[1] * sz.h);
-    ctx.lineTo(b[0] * sz.w, b[1] * sz.h);
-    ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
+  function paintAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (el === lastPainted) return;
+    lastPainted = el;
+    paint(el);
   }
 
-  function redraw() {
-    var sz = cssSize();
-    ctx.clearRect(0, 0, sz.w, sz.h);
-    strokes.forEach(function (s) {
-      if (s.p.length === 1) { drawDot(s, s.p[0]); return; }
-      for (var i = 1; i < s.p.length; i++) drawSeg(s, s.p[i - 1], s.p[i]);
-    });
-  }
-
-  function resize() {
-    if (!img.naturalWidth) return;
-    var r = img.getBoundingClientRect();
-    if (!r.width) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.style.width = r.width + 'px';
-    cv.style.height = r.height + 'px';
-    cv.width = Math.round(r.width * dpr);
-    cv.height = Math.round(r.height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    redraw();
-  }
-
-  function pointOf(e) {
-    var r = cv.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
-  }
-
+  /* ---------- فتح/قفل ---------- */
   function open(id) {
-    var s = null;
-    SCENES.forEach(function (x) { if (x.id === id) s = x; });
-    if (!s) return;
-    strokes = [];
-    cur = null;
+    var scene = null;
+    SCENES.forEach(function (s) { if (s.id === id) scene = s; });
+    if (!scene) return;
+    current = id;
+    undo = [];
+    titleEl.textContent = scene.title;
+    storyEl.textContent = scene.story;
+    stage.innerHTML = '';
+    svgEl = makeSvg(id);
+    svgEl.setAttribute('role', 'img');
+    svgEl.setAttribute('aria-label', 'رسمة ' + scene.title + ' للتلوين');
+    stage.appendChild(svgEl);
+    applySaved();
+    zoomMode = false;
+    stage.classList.remove('zoomed');
+    var zb = studio.querySelector('[data-zoom]');
+    if (zb) zb.setAttribute('aria-pressed', 'false');
+    studio.hidden = false;
+    document.body.classList.add('studio-open');
     setEraser(false);
-    titleEl.textContent = s.title;
-    storyEl.textContent = s.story;
-    img.alt = 'رسمة ' + s.title + ' للتلوين';
-    painter.hidden = false;
-    document.body.classList.add('painting');
-    img.onload = function () { resize(); };
-    img.src = art(s.id);
-    resize();
-    if (history.replaceState) history.replaceState(null, '', '#' + s.id);
-    painter.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    try { if (history.replaceState) history.replaceState(null, '', '#' + id); } catch (err) {}
+    var closeBtn = studio.querySelector('[data-close]');
+    if (closeBtn) closeBtn.focus();
   }
 
   function close() {
-    painter.hidden = true;
-    document.body.classList.remove('painting');
-    if (history.replaceState) history.replaceState(null, '', location.pathname);
-    grid.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    studio.hidden = true;
+    stage.innerHTML = '';
+    svgEl = null;
+    current = null;
+    document.body.classList.remove('studio-open');
+    try { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search); } catch (err) {}
   }
 
-  document.addEventListener('click', function (e) {
-    var openBtn = e.target.closest('[data-open]');
-    if (openBtn) { e.preventDefault(); open(openBtn.getAttribute('data-open')); return; }
+  function printScene() {
+    if (!svgEl) return;
+    printArea.innerHTML = '';
+    var clone = svgEl.cloneNode(true);
+    clone.removeAttribute('class');
+    clone.removeAttribute('role');
+    clone.removeAttribute('aria-label');
+    printArea.appendChild(clone);
+    window.print();
+  }
+
+  /* ---------- أحداث ---------- */
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]');
+    if (!b) return;
+    e.preventDefault();
+    open(b.getAttribute('data-open'));
+  });
+
+  studio.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { close(); return; }
-    if (e.target.closest('[data-print]')) { window.print(); return; }
-    if (e.target.closest('[data-undo]')) { strokes.pop(); redraw(); return; }
-    if (e.target.closest('[data-clear]')) { strokes = []; redraw(); return; }
+    if (e.target.closest('[data-print]')) { printScene(); return; }
+    if (e.target.closest('[data-undo]')) {
+      var step = undo.pop();
+      if (step) { step.el.style.fill = step.prev; save(); }
+      return;
+    }
+    if (e.target.closest('[data-clear]')) {
+      var parts = svgEl ? svgEl.querySelectorAll('.cp') : [];
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].style.fill) {
+          undo.push({ el: parts[i], prev: parts[i].style.fill });
+          parts[i].style.fill = '';
+        }
+      }
+      save();
+      return;
+    }
+    if (e.target.closest('[data-zoom]')) {
+      zoomMode = !zoomMode;
+      stage.classList.toggle('zoomed', zoomMode);
+      e.target.closest('[data-zoom]').setAttribute('aria-pressed', zoomMode ? 'true' : 'false');
+      return;
+    }
     if (e.target.closest('[data-eraser]')) { setEraser(!erasing); return; }
     var sw = e.target.closest('.swatch');
     if (sw) setColor(sw.getAttribute('data-color'));
   });
 
-  brushEl.addEventListener('input', function () {
-    sizeIdx = Math.max(0, Math.min(SIZES.length - 1, parseInt(brushEl.value, 10) - 1));
+  stage.addEventListener('pointerdown', function (e) {
+    if (!svgEl || e.button > 0) return;
+    painting = true;
+    lastPainted = null;
+    startPt = { x: e.clientX, y: e.clientY };
+    if (zoomMode) { pendingEl = document.elementFromPoint(e.clientX, e.clientY); return; }
+    paintAt(e.clientX, e.clientY);
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!painting || zoomMode) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { painting = false; return; }
+    paintAt(e.clientX, e.clientY);
+  });
+  stage.addEventListener('pointerup', function (e) {
+    if (painting && zoomMode && startPt && pendingEl) {
+      var dx = Math.abs(e.clientX - startPt.x), dy = Math.abs(e.clientY - startPt.y);
+      if (dx < 10 && dy < 10) paint(pendingEl);
+    }
+    painting = false; lastPainted = null; pendingEl = null; startPt = null;
+  });
+  ['pointercancel', 'pointerleave'].forEach(function (ev) {
+    stage.addEventListener(ev, function () { painting = false; lastPainted = null; pendingEl = null; startPt = null; });
+  });
+  window.addEventListener('blur', function () { painting = false; });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !studio.hidden) close();
   });
 
-  cv.addEventListener('pointerdown', function (e) {
-    if (painter.hidden) return;
-    e.preventDefault();
-    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    cur = { c: color, w: SIZES[sizeIdx], e: erasing, p: [pointOf(e)] };
-    strokes.push(cur);
-    drawDot(cur, cur.p[0]);
-  });
-
-  cv.addEventListener('pointermove', function (e) {
-    if (!cur) return;
-    e.preventDefault();
-    var p = pointOf(e);
-    var last = cur.p[cur.p.length - 1];
-    if (Math.abs(p[0] - last[0]) < 0.0015 && Math.abs(p[1] - last[1]) < 0.0015) return;
-    cur.p.push(p);
-    drawSeg(cur, last, p);
-  });
-
-  function endStroke() { cur = null; }
-  cv.addEventListener('pointerup', endStroke);
-  cv.addEventListener('pointercancel', endStroke);
-  cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && e.buttons === 0) endStroke(); });
-
-  var rt;
-  window.addEventListener('resize', function () {
-    clearTimeout(rt);
-    rt = setTimeout(resize, 150);
+  window.addEventListener('hashchange', function () {
+    var id = location.hash.slice(1);
+    if (id && ART[id]) open(id);
+    else if (!id && !studio.hidden) close();
   });
 
   setColor(color);
-  brushEl.value = String(sizeIdx + 1);
-
-  if (location.hash.length > 1) open(location.hash.slice(1));
+  if (location.hash.length > 1) {
+    var id = location.hash.slice(1);
+    if (ART[id]) open(id);
+  }
 })();
