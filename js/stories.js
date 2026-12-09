@@ -108,6 +108,8 @@
 .player-seek{flex:1 1 auto;-webkit-appearance:none;appearance:none;height:9px;border-radius:999px;background:#e6dcc6;outline:none;margin:0;cursor:pointer}
 .player-seek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#16233d;border:3px solid #f5b301;cursor:pointer}
 .player-seek::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#16233d;border:3px solid #f5b301;cursor:pointer}
+.resume-now{display:block;width:100%;margin:0 0 10px;text-align:center}
+.resume-now[hidden]{display:none}
 `;
   function ensurePlayerCss() {
     if (document.getElementById('storyPlayerCss')) return;
@@ -135,6 +137,7 @@
     let firstFailed = false;
     let pending = null;   // الوقت اللي طلبناه، بيفضل معروض لحد ما الجزء الجديد يحمّل
     stage.innerHTML = `
+      <button class="resume-now btn primary" type="button" data-resume hidden></button>
       <div class="story-video-wrap">
         <video class="story-video" playsinline preload="metadata" poster="${poster}" src="${parts[0]}">
           <img class="scene-art" src="${poster}" alt="غلاف حكاية ${story.title}">
@@ -162,6 +165,19 @@
     const totalEl = $('[data-total]', stage);
     const seekEl = $('[data-seek]', stage);
     const toggleEl = $('[data-toggle]', stage);
+    const R = window.HoroofyResume;
+    let lastSave = 0;
+    function savePos(force) {
+      if (!R) return;
+      const now = Date.now();
+      if (!force && now - lastSave < 1500) return;
+      lastSave = now;
+      const local = Number(video.currentTime) || 0;
+      const g = offsets ? (offsets[part] || 0) + local : local;
+      const tn = totalNow();
+      if (!(g > 0)) return;
+      R.saveStory({ id: story.id, title: story.title, kind: 'video', time: Math.round(g), total: Math.round(tn) });
+    }
 
     const totalNow = () => (offsets ? total : (Number(story.duration) || Number(video.duration) || 0));
 
@@ -194,12 +210,18 @@
 
     function goTo(t) {
       if (!offsets) {
-        const cap = Number(video.duration) || totalNow() || 0;
-        try { video.currentTime = Math.max(0, Math.min(t, cap)); } catch (e) {}
-        paint();
+        const apply = () => {
+          const d = Number(video.duration);
+          const cap = (isFinite(d) && d > 0) ? d : t;
+          try { video.currentTime = Math.max(0, Math.min(t, cap)); } catch (e) {}
+          paint();
+        };
+        if (video.readyState < 1) video.addEventListener('loadedmetadata', apply, { once: true });
+        else apply();
         return;
       }
-      t = Math.max(0, Math.min(t, total - 0.15));
+      const tot = total > 0 ? total : (Number(video.duration) || t + 0.15);
+      t = Math.max(0, Math.min(t, Math.max(0, tot - 0.15)));
       let k = 0;
       while (k < parts.length - 1 && t >= offsets[k] + durs[k]) k++;
       const local = t - offsets[k];
@@ -311,6 +333,22 @@
         paint();
       }).catch(() => {});
     }
+    video.addEventListener('timeupdate', () => savePos(false));
+    video.addEventListener('pause', () => savePos(true));
+    window.addEventListener('pagehide', () => savePos(true));
+    const resumeBtn = $('[data-resume]', stage);
+    if (resumeBtn && R) {
+      const saved = R.story();
+      if (saved && saved.id === story.id && saved.kind === 'video' && saved.time > 5 && (!saved.total || saved.time < saved.total - 10)) {
+        resumeBtn.hidden = false;
+        resumeBtn.textContent = 'كمّل من حيث وقفت · ' + clock(saved.time);
+        resumeBtn.addEventListener('click', () => {
+          resumeBtn.hidden = true;
+          if (!offsets && parts.length > 1) setTimeout(() => goTo(saved.time), 800);
+          else goTo(saved.time);
+        });
+      }
+    }
     const note = $('.story-video-note', stage);
     if (note) note.hidden = false;
     const count = $('#storyCount');
@@ -372,6 +410,9 @@
       const next = scenes[index + 1];
       if (next) { const pre = new Image(); pre.src = next.img; }
       saveScene(story.id, index);
+      if (window.HoroofyResume) {
+        window.HoroofyResume.saveStory({ id: story.id, title: story.title, kind: 'scenes', scene: index, sceneTotal: total });
+      }
     }
 
     function play() {

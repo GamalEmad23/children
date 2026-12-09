@@ -71,6 +71,11 @@
     paletteEl.appendChild(s);
   });
 
+  var want = new URLSearchParams(location.search).get('scene');
+  if (want && SCENES.some(function (x) { return x.id === want; })) {
+    setTimeout(function () { openScene(want); }, 0);
+  }
+
   grid.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-open]') : null;
     if (b) openScene(b.getAttribute('data-open'));
@@ -105,6 +110,7 @@
     if (!sc) return;
     titleEl.textContent = sc.title;
     storyEl.textContent = sc.story;
+    if (window.HoroofyResume) window.HoroofyResume.saveColoring({ id: sc.id, title: sc.title });
     studio.hidden = false;
     document.body.style.overflow = 'hidden';
     var img = new Image();
