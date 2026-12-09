@@ -73,6 +73,7 @@ window.STORIES = [
     title: 'كوكو اللي عايز يطير',
     tagline: 'كتكوت صغير كان نفسه يطير، واكتشف إن عنده حاجة أحلى.',
     lesson: 'الثقة في النفس',
+    video: 'video/koko.mp4',
     scenes: [
       {
         img: 'assets/stories/koko-1.jpg',
