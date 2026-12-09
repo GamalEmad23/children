@@ -210,6 +210,7 @@ window.STORIES = [
     title: 'سمسم والفانوس',
     tagline: 'فنك صغير لقى فانوس في الصحرا، والفانوس كان مستني حد.',
     lesson: 'الطيبة',
+    videos: ['video/semsem-1.mp4', 'video/semsem-2.mp4', 'video/semsem-3.mp4', 'video/semsem-4.mp4', 'video/semsem-5.mp4', 'video/semsem-6.mp4', 'video/semsem-7.mp4', 'video/semsem-8.mp4', 'video/semsem-9.mp4', 'video/semsem-10.mp4', 'video/semsem-11.mp4'],
     scenes: [
       {
         img: 'assets/stories/semsem-1.jpg',
