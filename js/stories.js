@@ -44,7 +44,7 @@
       const state = done >= total ? `<span class="story-state done">خلصتها كلها ✓</span>`
         : !video && done > 0 ? `<span class="story-state">كملت ${num(done)} من ${num(total)}</span>` : '';
       return `<a class="story-card" href="story.html?id=${story.id}">
-        <span class="story-cover"><img src="${story.scenes[0].img}" alt="غلاف حكاية ${story.title}" loading="lazy"></span>
+        <span class="story-cover"><img src="${story.scenes[0].img}" alt="غلاف حكاية ${story.title}" loading="lazy">${video ? '<span class="story-cover-badge">▶ حكاية بصوت</span>' : ''}</span>
         <span class="story-body">
           <span class="story-meta">${video ? videoLabel(story) : num(total) + ' مشاهد · بصوت راوي'}</span>
           <strong class="story-title">${story.title}</strong>
@@ -121,6 +121,10 @@
   function buildVideo(story, stage, onFail) {
     ensurePlayerCss();
     const poster = story.scenes[0] ? story.scenes[0].img : '';
+    const here = stories.findIndex(s => s.id === story.id);
+    const nextStory = here >= 0 ? (stories[here + 1] || stories[0]) : null;
+    const nextLink = nextStory && nextStory.id !== story.id
+      ? `<a class="btn secondary" href="story.html?id=${nextStory.id}">الحكاية اللي بعدها: ${nextStory.title}</a>` : '';
     const parts = (Array.isArray(story.videos) && story.videos.length) ? story.videos.slice() : [story.video];
     let durs = (Array.isArray(story.durations) && story.durations.length === parts.length) ? story.durations.map(Number) : null;
     let total = durs ? durs.reduce((a, b) => a + b, 0) : (Number(story.duration) || 0);
@@ -141,6 +145,15 @@
           <span class="player-time" data-total>${clock(total)}</span>
         </div>
         <p class="story-video-note">الحكاية كاملة بصوت الراوي. شغّل الفيديو واسمعها من الأول للآخر.</p>
+        <div class="story-end story-end-video" hidden data-end>
+          <span class="story-end-star">★</span>
+          <p>خلصت حكاية «${story.title}»!</p>
+          <div class="story-end-actions">
+            <button class="btn primary" type="button" data-again>اسمعها من الأول</button>
+            ${nextLink}
+            <a class="btn secondary" href="stories.html">كل الحكايات</a>
+          </div>
+        </div>
       </div>`;
     const video = $('.story-video', stage);
     if (!video) { onFail(); return; }
@@ -208,14 +221,41 @@
       paint();
     }
 
+    const retried = new Set();
     video.addEventListener('error', () => {
-      if (part === 0 && !firstFailed) { firstFailed = true; onFail(); }
+      if (part === 0 && !firstFailed) { firstFailed = true; onFail(); return; }
+      // لو جزء في النص وقف، بنجرّبه مرة كمان بدل ما الشاشة تفضل سودة
+      if (part > 0 && !retried.has(part)) {
+        retried.add(part);
+        const at = Number(video.currentTime) || 0;
+        const src = parts[part] + (parts[part].includes('?') ? '&' : '?') + 'r=' + part;
+        setTimeout(() => {
+          video.src = src;
+          video.load();
+          video.addEventListener('loadedmetadata', () => {
+            try { video.currentTime = at; } catch (e) {}
+            const p = video.play(); if (p && p.catch) p.catch(() => {});
+            paint();
+          }, { once: true });
+        }, 700);
+      }
     });
     video.addEventListener('timeupdate', paint);
     video.addEventListener('seeking', () => { if (video.readyState >= 1) pending = null; });
     video.addEventListener('loadedmetadata', paint);
     video.addEventListener('ended', () => {
-      if (part + 1 >= parts.length) { paint(); saveScene(story.id, story.scenes.length - 1); return; }
+      if (part + 1 >= parts.length) {
+        paint();
+        saveScene(story.id, story.scenes.length - 1);
+        const end = $('[data-end]', stage);
+        if (end) {
+          end.hidden = false;
+          try { end.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }
+        const noteEl = $('.story-video-note', stage);
+        if (noteEl) noteEl.hidden = true;
+        return;
+      }
       part += 1;
       video.src = parts[part];
       video.load();
@@ -237,6 +277,24 @@
       if (video.paused) { const p = video.play(); if (p && p.catch) p.catch(() => {}); }
       else video.pause();
     };
+    const againEl = $('[data-again]', stage);
+    if (againEl) againEl.addEventListener('click', () => {
+      const end = $('[data-end]', stage);
+      if (end) end.hidden = true;
+      const noteEl = $('.story-video-note', stage);
+      if (noteEl) noteEl.hidden = false;
+      part = 0;
+      pending = 0;
+      video.src = parts[0];
+      video.load();
+      video.addEventListener('loadedmetadata', () => {
+        try { video.currentTime = 0; } catch (e) {}
+        pending = null;
+        const p = video.play(); if (p && p.catch) p.catch(() => {});
+        paint();
+      }, { once: true });
+      paint();
+    });
     toggleEl.addEventListener('click', toggle);
     video.addEventListener('click', toggle);
     video.addEventListener('play', () => { toggleEl.textContent = '❚❚'; toggleEl.setAttribute('aria-label', 'وقّف الحكاية'); });

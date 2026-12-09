@@ -243,3 +243,20 @@
   .story-video { border-radius: 18px; border-width: 3px; }
   .story-video-note { font-size: 17px; }
 }
+
+/* شارة الحكايات اللي ليها فيديو بصوت على كروت المكتبة */
+.story-cover-badge {
+  position: absolute;
+  inset-inline-start: 10px;
+  bottom: 10px;
+  background: rgba(22, 35, 61, .82);
+  color: #fff9ef;
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.story-end-video { margin-top: 14px; }
