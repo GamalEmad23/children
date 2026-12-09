@@ -143,6 +143,21 @@
     save();
   }
 
+  function fitStage() {
+    if (!svgEl) return;
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (zoomMode) {
+      var zh = Math.max(200, sh - 2);
+      svgEl.style.width = Math.round(zh * 1.6) + 'px';
+      svgEl.style.height = Math.round(zh) + 'px';
+    } else {
+      var w = Math.min(sw - 10, (sh - 10) * 1.6);
+      w = Math.max(120, w);
+      svgEl.style.width = Math.round(w) + 'px';
+      svgEl.style.height = Math.round(w / 1.6) + 'px';
+    }
+  }
+
   function paintAt(x, y) {
     var el = document.elementFromPoint(x, y);
     if (el === lastPainted) return;
@@ -171,6 +186,7 @@
     if (zb) zb.setAttribute('aria-pressed', 'false');
     studio.hidden = false;
     document.body.classList.add('studio-open');
+    fitStage();
     setEraser(false);
     try { if (history.replaceState) history.replaceState(null, '', '#' + id); } catch (err) {}
     var closeBtn = studio.querySelector('[data-close]');
@@ -228,6 +244,7 @@
       zoomMode = !zoomMode;
       stage.classList.toggle('zoomed', zoomMode);
       e.target.closest('[data-zoom]').setAttribute('aria-pressed', zoomMode ? 'true' : 'false');
+      fitStage();
       return;
     }
     if (e.target.closest('[data-eraser]')) { setEraser(!erasing); return; }
@@ -259,6 +276,11 @@
     stage.addEventListener(ev, function () { painting = false; lastPainted = null; pendingEl = null; startPt = null; });
   });
   window.addEventListener('blur', function () { painting = false; });
+  var fitTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitStage, 120);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !studio.hidden) close();
